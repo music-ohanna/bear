@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- 이 앱은 바깥 주소로 아무것도 보낼 수 없다. 아래 규칙이 브라우저에서 막는다. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; connect-src 'self'; media-src 'self' blob:; img-src data: blob:; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; connect-src 'self'; media-src 'self' blob:; img-src data: blob:; frame-src https://www.youtube-nocookie.com; form-action 'none'; base-uri 'none'">
 <title>노래 발자국</title>
 <style>
 :root{
@@ -61,6 +61,7 @@ header .sp{flex:1}
 .vvol input{width:130px;accent-color:var(--bear)}
 .vvol b{min-width:30px}
 .steps{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px} .step{border:0;border-radius:999px;background:var(--panel);color:var(--ink);padding:8px 18px 8px 8px;min-height:44px;font-size:17px;font-weight:700;display:inline-flex;align-items:center;gap:9px;cursor:pointer;box-shadow:inset 0 0 0 1.5px var(--line)} .step i{font-style:normal;width:28px;height:28px;border-radius:50%;background:var(--panel-2);display:grid;place-items:center;font-size:15px} .step[aria-pressed=true]{background:var(--bear);color:#fff;box-shadow:none} .step[aria-pressed=true] i{background:#fff;color:var(--bear)} .arr{color:var(--soft);font-weight:700} .grp input[type=range]:disabled{opacity:.42}
+#kid.yton>section:not(#ytv){display:none} #ytBox{aspect-ratio:16/9;width:100%;max-width:min(100%,calc(62vh*16/9));margin:0 auto;background:#000;border-radius:12px;overflow:hidden} #ytBox iframe{width:100%;height:100%;border:0;display:block} #ytUrl{flex:1;min-width:180px;font:inherit;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;color:var(--ink);background:#fff} #ytList{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0} .yv{display:inline-flex;align-items:center} .yv .x{border:0;background:none;font-size:20px;color:var(--soft);min-width:32px;min-height:40px} .yv .btn[aria-pressed=true],#ytRates [aria-pressed=true]{background:var(--bear);color:#fff}
 .lk{border:0;background:none;text-decoration:underline;color:var(--soft);font-size:14px;padding:4px}
 #selBar:not(:empty){margin-top:10px}
 #kid>.panel:first-child{padding:12px 16px}
@@ -160,6 +161,18 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
 <!-- ================= 아이 화면 ================= -->
 <main id="kid">
   <div class="steps" id="steps" role="group" aria-label="연습 순서"></div><div class="note" id="stepMsg" aria-live="polite"></div>
+  <section class="panel" id="ytv" hidden>
+    <form id="ytForm" class="row" style="margin-top:0"><input id="ytUrl" type="text" inputmode="url" autocomplete="off" placeholder="유튜브 링크를 붙여 넣으세요" aria-label="유튜브 링크"><button class="btn sm hot">영상 열기</button></form>
+    <div id="ytList"></div>
+    <div id="ytBox"></div>
+    <div class="say" style="min-height:1.6em;margin-top:10px"><small id="ytMsg" aria-live="polite"></small></div>
+    <div class="big"><button class="btn" id="ytPlay">영상 보기</button><button class="btn main" id="ytSing">녹음하며 부르기</button><button class="btn" id="ytMine">내 노래 듣기</button></div>
+    <div class="ctl">
+      <div class="grp" role="group" aria-label="빠르기"><span class="lb">빠르기</span><div class="set" id="ytRates"><button class="end" data-r="0.5">0.5배</button><button class="end" data-r="0.75">0.75배</button><button class="end" data-r="1">원래대로</button><button class="end" data-r="1.25">1.25배</button></div></div>
+      <div class="grp" role="group" aria-label="연습할 부분"><span class="lb">연습할 부분 <b id="ytRange"></b> · 지금 <span id="ytTime">0:00</span></span><div class="set" style="flex-wrap:wrap"><button class="end" id="ytA">여기부터</button><button class="end" id="ytB">여기까지</button><button class="lk" id="ytClear" hidden>지우기</button><label><input type="checkbox" id="ytLoop"> 반복</label></div></div>
+    </div>
+    <p class="note">영상 연습에서는 음이 맞는지 알려 주지 않습니다. 녹음해서 직접 들어 보세요. 음을 확인하려면 악보로 부르기를 쓰세요. 이 녹음은 새로 부르거나 앱을 닫으면 사라집니다. <a id="ytLink" target="_blank" rel="noopener">유튜브에서 열기</a></p>
+  </section>
   <section class="panel">
     <div class="say" id="say" aria-live="polite"></div>
     <div class="big" id="actions">
@@ -999,7 +1012,7 @@ function kidResult(){
     const [a,z] = one ? [0, R.notes.length-1] : phraseOf(R.notes, q.ids[0], q.ids.at(-1)), off = one ? uOf(R).ids[0] : 0, gu = rangeU(a+off, z+off), N = A.notes, b1 = R.notes[z];
     box.append(el('button', { class:'btn', onclick:()=>playRec('k', R, { s:N[a].s, e:N[z].e }, ()=>playTarget('k', R.notes[a].b, b1.b+b1.d)) }, '① 내 소리 → 맞는 소리'), el('button', { class:'btn main', style:'width:auto', onclick:()=>startLoop(gu, Math.abs(q.v) >= 200 ? .85 : 1) }, '② '+partName(gu.ids.map(i=>notes[i]), R.songId, 8)+' 따라 부르기')); if(adv.list.length > 1) box.append(el('button', { class:'btn sm', onclick:()=>{ stopAll(); kCard = (kCard+1)%adv.list.length; kidResult(); } }, `다음 고칠 곳 (${kCard+1}/${adv.list.length})`)); }
   else { const t = one ? '딱 맞았어!' : '음이 잘 맞았어!'; big('ok', '✓', t, one ? '이 느낌 그대로 한 번 더 해 볼까?' : '이제 반주만 듣고 불러 봐도 좋겠어.'); setSay(t, ''); if(one) box.append(el('button', { class:'btn main', style:'width:auto', onclick:()=>startLoop(uOf(R)) }, '한 번 더')); }
-  if(R.songId === 'scale' && song.id === 'scale' && !one && BEAR) box.append(el('button', { class:'btn'+(q || adv.all ? '' : ' hot'), onclick:()=>goSong('bear') }, `다음 노래: ${titleOf('bear')} →`));
+  if(R.songId === 'scale' && song.id === 'scale' && !one) box.append(el('button', { class:'btn'+(q || adv.all ? '' : ' hot'), onclick:()=>BEAR ? goSong('bear') : goYT() }, `다음 노래: ${BEAR ? titleOf('bear') : '예쁜 아기곰 영상'} →`));
   drawKid(); if(q && !one) $('#kScroll').scrollLeft = kGeo.X(R.notes[q.ids[0]].b)-kGeo.X(R.notes[0].b)*.9-60;
 }
 $('#kReveal').onclick = () => { stopAll(); revealed = true; CUR.picks = picks; saveRec(CUR); kidResult(); drawPaws(); renderPar(); };
@@ -1026,7 +1039,7 @@ function helperFor(R, U, view){   // 양상에 맞는 듣기 단추
   return ['첫 음 듣기', ()=>playTarget(view,0,0,1,[[0,1.5,ns[0].m]])];
 }
 
-function setMode(p){ stopAll(); $('#kid').hidden = p; $('#par').hidden = !p; $('#modeBtn').textContent = p ? '아이 화면으로' : '보호자 화면'; if(p){ renderPar(); showTab(TAB); } else { drawKid(); drawPaws(); } }
+function setMode(p){ stopAll(); if(YT.on) ytStopAll(); $('#kid').hidden = p; $('#par').hidden = !p; $('#modeBtn').textContent = p ? '아이 화면으로' : '보호자 화면'; if(p){ renderPar(); showTab(TAB); } else { drawKid(); drawPaws(); } }
 let TAB = 'result'; function showTab(t){ TAB = t; ['result','history','settings','score','mic'].forEach(k=>$('#t-'+k).hidden = k !== t); $$('#tabs button').forEach(b=>b.setAttribute('aria-selected', b.dataset.t === t)); if(t === 'result') drawPar(); if(t === 'history') renderHist(); if(t === 'settings') renderSettings(); if(t === 'score') drawEdit(); if(t === 'mic') listMics(); }
 $('#modeBtn').onclick = () => setMode($('#par').hidden); $$('#tabs button').forEach(b=>b.onclick = () => { stopAll(); showTab(b.dataset.t); });
 const dirw = v => v < 0 ? '낮음' : '높음';
@@ -1126,15 +1139,69 @@ $('#micTest').onclick = async () => { const msg = $('#micMsg'), btn = $('#micTes
     msg.textContent = mx < .003 ? '소리가 들어오지 않았습니다. 다른 마이크를 고르거나 Windows 소리 설정에서 마이크 볼륨을 확인하세요.' : (mx > .98 ? '소리가 너무 커서 찌그러졌습니다. 조금 떨어져서 부르세요. ' : mx < .03 ? '녹음은 되지만 소리가 작습니다. 더 가까이 부르세요. ' : '녹음이 잘 됩니다. ') + (vs.length > 20 ? `찾은 목소리 높이는 ${nname(Math.round(Engine.median(vs)))} 근처입니다. ` : '노랫소리는 찾지 못했습니다("아—" 하고 길게 내 보세요). ') + '방금 소리를 들려드립니다.';
     if(mx >= .003){ const c = ac(), b = c.createBuffer(1, o.x.length, o.sr); b.getChannelData(0).set(o.x); const s = c.createBufferSource(), g = c.createGain(); g.gain.value = Math.min(8,.8/mx); s.buffer = b; s.connect(g).connect(c.destination); s.start(); } listMics(); }catch(e){ msg.textContent = e.message; } btn.disabled = false; };
 
+/* ---------- 유튜브 영상 보며 연습 ----------
+   유튜브 재생기를 화면에 끼워 쓴다(영상을 내려받지 않는다). 브라우저가 유튜브 소리를 앱에 넘겨주지 않으므로
+   여기서는 음높이를 재지 않고, 구간 반복·빠르기·내 노래 녹음해서 다시 듣기만 한다. */
+const YTO = 'https://www.youtube-nocookie.com', YTDEF = { id:'4llQIzwwneM', title:'예쁜 아기곰(라장조)' };
+const YT = { on:false, frame:null, id:null, ready:false, t:0, at:0, dur:0, state:-1, rate:1, a:null, b:null, loop:true, rec:null, take:null, play:null, hello:null };
+const ytList = () => { const l = store.get('yt', null); return Array.isArray(l) && l.length ? l : [YTDEF]; };
+const ytNow = () => YT.t + (YT.state === 1 ? Math.min(1.5, (performance.now()-YT.at)/1000)*YT.rate : 0);
+const mmss = t => `${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
+const ytCmd = (func, ...args) => YT.frame && YT.frame.contentWindow.postMessage(JSON.stringify({ event:'command', func, args, id:1, channel:'widget' }), YTO);
+const ytSay = t => $('#ytMsg').textContent = t;
+function ytParse(s){ s = s.trim(); if(/^[\w-]{11}$/.test(s)) return { id:s, t:0 }; let u; try{ u = new URL(/^https?:/i.test(s) ? s : 'https://'+s); }catch(e){ return null; }
+  const h = u.hostname.replace(/^(www|m|music)\./,''); let id = null; if(h === 'youtu.be') id = u.pathname.slice(1).split('/')[0]; else if(h === 'youtube.com' || h === 'youtube-nocookie.com') id = u.searchParams.get('v') || (u.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]{11})/)||[])[1];
+  if(!id || !/^[\w-]{11}$/.test(id)) return null; const m = (u.searchParams.get('t') || u.searchParams.get('start') || '').match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/); return { id, t: m ? (+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0) : 0 }; }
+function ytOpen(v, t = 0){ ytStopAll(); Object.assign(YT, { id:v.id, ready:false, t, at:performance.now(), dur:0, state:-1, a:t || null, b:null, rate:1, take:null });
+  const f = el('iframe', { title:'유튜브 영상', allow:'autoplay; encrypted-media; picture-in-picture', referrerPolicy:'strict-origin-when-cross-origin' }); f.allowFullscreen = true; f.src = `${YTO}/embed/${v.id}?enablejsapi=1&playsinline=1&rel=0&start=${Math.floor(t)}&origin=${encodeURIComponent(location.origin)}`;
+  clearInterval(YT.hello); YT.frame = f; $('#ytBox').replaceChildren(f); let k = 0; YT.hello = setInterval(()=>{ if(YT.ready || ++k > 60){ clearInterval(YT.hello); if(!YT.ready) ytSay('영상을 불러오지 못했어. 인터넷 연결을 확인해 줘.'); return; } f.contentWindow && f.contentWindow.postMessage(JSON.stringify({ event:'listening', id:1, channel:'widget' }), YTO); }, 250);
+  $('#ytTime').textContent = mmss(t); store.set('ytLast', v.id); $('#ytLink').href = 'https://www.youtube.com/watch?v='+v.id; ytSay(''); ytUI(); }
+addEventListener('message', e=>{ if(e.origin !== YTO || !YT.frame || e.source !== YT.frame.contentWindow) return; let d; try{ d = JSON.parse(e.data); }catch(x){ return; }
+  if(d.event === 'onReady' || d.event === 'initialDelivery' || d.event === 'infoDelivery') if(!YT.ready){ YT.ready = true; ytUI(); }
+  if(d.event === 'onError'){ ytSay([101,150,153].includes(+d.info) ? '이 영상은 여기서 열 수 없어. 링크가 틀렸거나 유튜브에서만 볼 수 있는 영상이야. 아래 "유튜브에서 열기"를 눌러 줘.' : '이 영상을 열 수 없어. 링크를 확인해 줘.'); ytRecStop(); return; }
+  const i = d.info; if(!i || typeof i !== 'object') return; if(Number.isFinite(i.duration)) YT.dur = i.duration; if(Number.isFinite(i.playbackRate) && i.playbackRate !== YT.rate){ YT.rate = i.playbackRate; ytUI(); }
+  if(Number.isFinite(i.playerState) && i.playerState !== YT.state){ YT.state = i.playerState; if(YT.state === 1){ clearTimeout(ytW); if($('#ytMsg').textContent === TAP) ytSay(YT.rec ? '녹음하고 있어. 영상을 보면서 불러 봐!' : ''); } if(YT.state === 0) ytEnd(); ytUI(); }
+  if(i.videoData && i.videoData.title && i.videoData.video_id === YT.id){ const l = ytList(), v = l.find(v=>v.id === YT.id); if(v && v.auto){ v.title = String(i.videoData.title).slice(0,40); delete v.auto; store.set('yt', l); ytUI(); } }
+  if(Number.isFinite(i.currentTime)){ YT.t = i.currentTime; YT.at = performance.now(); const c = AC && AC.currentTime;
+    if(YT.rec && YT.state === 1) YT.rec.sync.push(c-i.currentTime/YT.rate);
+    if(YT.play && !YT.play.src && YT.state === 1) ytVoice(i.currentTime); } });
+setInterval(()=>{ if(!YT.on || YT.state !== 1) return; const t = ytNow(); $('#ytTime').textContent = mmss(t)+(YT.dur ? ' / '+mmss(YT.dur) : ''); if(YT.b !== null && t >= YT.b && t < YT.b+3){ if(YT.rec || YT.play || !YT.loop) ytEnd(); else ytSeek(YT.a || 0); } }, 60);
+function ytSeek(t){ YT.t = t; YT.at = performance.now(); ytCmd('seekTo', t, true); }
+function ytEnd(){ if(YT.rec) ytRecStop(); else if(YT.play) ytPlayStop(); else if(YT.loop && YT.state === 0){ ytSeek(YT.a || 0); ytCmd('playVideo'); return; } ytCmd('pauseVideo'); }
+const TAP = '영상이 안 움직이면 영상을 한 번 눌러 줘.'; let ytW = null; const ytWatch = () => { clearTimeout(ytW); ytW = setTimeout(()=>{ if(YT.on && YT.state !== 1 && YT.state !== 3) ytSay(TAP); }, 3500); };
+async function ytRec(){ if(YT.rec || YT.busy) return; ytPlayStop(); YT.busy = true; ytCmd('pauseVideo'); ytSay('마이크를 준비하고 있어. 물어보면 "허용"을 눌러 줘.');
+  try{ await ac().resume(); const r = await openRecorder(); if(!YT.on){ r.stop(); return; } YT.take = null; YT.rec = { r, sync:[], max:setTimeout(ytRecStop, 360000) }; ytSeek(YT.a || 0); ytCmd('playVideo'); ytWatch(); ytSay('녹음하고 있어. 영상을 보면서 불러 봐!'); }catch(e){ ytSay(e.message); } finally{ YT.busy = false; ytUI(); } }
+function ytRecStop(){ const q = YT.rec; if(!q) return; YT.rec = null; clearTimeout(q.max); const o = q.r.stop(); ytCmd('pauseVideo'); if(!q.sync.length || !o.x.length){ ytSay('이번 녹음은 그만뒀어.'); ytUI(); return; }
+  let pk = 0; for(let i=0;i<o.x.length;i+=5) pk = Math.max(pk, Math.abs(o.x[i])); YT.take = { x:o.x, sr:o.sr, off:Engine.median(q.sync)-o.first, a:YT.a || 0, rate:YT.rate, pk }; ytSay(pk < .01 ? '목소리가 거의 안 들렸어. 조금 더 크게 불러 줘.' : '잘 불렀어! 내 노래를 들어 볼까?'); ytUI(); }
+async function ytPlay(){ const k = YT.take; if(!k || YT.rec) return; ytPlayStop(); await ac().resume(); YT.play = { k, src:null }; ytCmd('mute'); ytCmd('setPlaybackRate', k.rate); ytSeek(k.a); ytCmd('playVideo'); ytWatch(); ytSay('내 노래를 듣는 중이야. 영상 소리는 꺼 뒀어.'); ytUI(); }
+// 영상이 실제로 움직이기 시작하면 그 자리에 맞춰 목소리를 튼다
+function ytVoice(t){ const p = YT.play, k = p.k, c = ac(), at = t/k.rate+k.off; if(t < k.a-1 || t > k.a+4*k.rate+1) return; const b = c.createBuffer(1, k.x.length, k.sr); b.getChannelData(0).set(k.x); const s = p.src = c.createBufferSource(), g = c.createGain(); g.gain.value = Math.min(8, .85/(k.pk||1)); s.buffer = b; s.connect(g).connect(c.destination); s.onended = () => { if(YT.play === p) ytPlayStop(); }; s.start(c.currentTime+Math.max(0,-at), Math.max(0,at)); }
+function ytPlayStop(){ const p = YT.play; if(!p) return; YT.play = null; try{ p.src && p.src.stop(); }catch(e){} ytCmd('pauseVideo'); ytCmd('unMute'); ytSay(''); ytUI(); }
+function ytStopAll(){ clearTimeout(ytW); ytRecStop(); ytPlayStop(); if(YT.frame && YT.state !== 2) ytCmd('pauseVideo'); }
+function ytUI(){ const r = !!YT.rec, busy = r || !!YT.play, off = !YT.ready; $('#ytPlay').textContent = YT.state === 1 && !busy ? '멈추기' : '영상 보기'; $('#ytPlay').disabled = off || busy; $('#ytSing').disabled = off || !!YT.play; $('#ytSing').className = r ? 'btn stop' : 'btn main'; $('#ytSing').textContent = r ? '다 불렀어' : '녹음하며 부르기';
+  $('#ytMine').disabled = !YT.take || r; $('#ytMine').textContent = YT.play ? '그만 듣기' : '내 노래 듣기'; $$('#ytRates button').forEach(b=>{ b.setAttribute('aria-pressed', +b.dataset.r === YT.rate); b.disabled = off || busy; }); ['ytA','ytB','ytClear'].forEach(i=>$('#'+i).disabled = off || busy); $('#ytLoop').checked = YT.loop;
+  $('#ytRange').textContent = YT.a === null && YT.b === null ? '처음부터 끝까지' : `${mmss(YT.a||0)} ~ ${YT.b === null ? '끝' : mmss(YT.b)}`; $('#ytClear').hidden = YT.a === null && YT.b === null;
+  $('#ytList').replaceChildren(...ytList().map(v=>el('span', { class:'yv' }, el('button', { class:'btn sm', 'aria-pressed':String(v.id === YT.id), disabled:busy, onclick:()=>ytOpen(v) }, v.title), v.id === YTDEF.id ? null : el('button', { class:'x', 'aria-label':v.title+' 목록에서 빼기', disabled:busy, onclick:()=>{ store.set('yt', ytList().filter(q=>q.id !== v.id)); if(v.id === YT.id) ytOpen(ytList()[0]); else ytUI(); } }, '×')))); }
+function goYT(){ if(REC) return; endLoop(); stopAll(); YT.on = true; $('#kid').classList.add('yton'); $('#ytv').hidden = false; $('#subtitle').textContent = '유튜브 영상 연습'; stepsUI(); if(!YT.frame){ const l = ytList(), id = store.get('ytLast', null); ytOpen(l.find(v=>v.id === id) || l[0]); } else ytUI(); }
+function ytLeave(){ if(!YT.on) return; ytStopAll(); YT.on = false; $('#kid').classList.remove('yton'); $('#ytv').hidden = true; }
+$('#ytForm').onsubmit = e => { e.preventDefault(); if(YT.rec) return; const p = ytParse($('#ytUrl').value); if(!p){ ytSay('유튜브 링크가 아니야. 영상의 "공유"에서 복사한 주소를 붙여 넣어 줘.'); return; } const l = ytList(); let v = l.find(q=>q.id === p.id); if(!v){ v = { id:p.id, title:'새 영상', auto:true }; store.set('yt', [YTDEF, v, ...l.filter(q=>q.id !== YTDEF.id)].slice(0,9)); } $('#ytUrl').value = ''; ytOpen(v, p.t); };
+$('#ytPlay').onclick = () => { if(YT.state === 1) ytCmd('pauseVideo'); else { if(YT.a !== null && ytNow() < YT.a || YT.b !== null && ytNow() >= YT.b) ytSeek(YT.a||0); ytCmd('playVideo'); ytWatch(); } };
+$('#ytSing').onclick = () => YT.rec ? ytRecStop() : ytRec(); $('#ytMine').onclick = () => YT.play ? ytPlayStop() : ytPlay();
+$$('#ytRates button').forEach(b=>b.onclick = () => { YT.rate = +b.dataset.r; ytCmd('setPlaybackRate', YT.rate); ytUI(); });
+$('#ytA').onclick = () => { YT.a = ytNow(); if(YT.b !== null && YT.b <= YT.a+.5) YT.b = null; ytUI(); };
+$('#ytB').onclick = () => { const t = ytNow(); if(t <= (YT.a||0)+.5){ ytSay('시작한 곳보다 뒤에서 눌러 줘.'); return; } YT.b = t; ytUI(); };
+$('#ytClear').onclick = () => { YT.a = YT.b = null; ytUI(); }; $('#ytLoop').onchange = e => { YT.loop = e.target.checked; };
+
 /* ---------- 시작 ---------- */
 /* 곡 순서: 1 음계로 목을 풀고, 2 노래를 부른다 */
-function goSong(id){ if(REC) return; endLoop(); stopAll(); cfg.song = id; saveCfg(); CUR = PREV = null; selUnit = null; $('#kPick').hidden = $('#kResult').hidden = true; loadSong(); head(); drawKid(); drawPaws(); idleSay(); $('#kScroll').scrollLeft = 0; }
+function goSong(id){ if(REC) return; endLoop(); stopAll(); ytLeave(); cfg.song = id; saveCfg(); CUR = PREV = null; selUnit = null; $('#kPick').hidden = $('#kResult').hidden = true; loadSong(); head(); drawKid(); drawPaws(); idleSay(); $('#kScroll').scrollLeft = 0; }
 const titleOf = id => edits[id]?.title || BUILTIN[id].title;
-function stepsUI(){ const b = (id, n) => el('button', { class:'step', 'aria-pressed':String(song.id === id), onclick:()=>goSong(id) }, el('i', {}, n), titleOf(id));
-  $('#steps').replaceChildren(b('scale', '1'), el('span', { class:'arr', 'aria-hidden':'true' }, '→'), BEAR ? b('bear', '2') : el('label', { class:'step', tabIndex:0, onkeydown:e=>{ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); e.currentTarget.click(); } } }, el('i', {}, '2'), '노래 넣기(곡 파일)', el('input', { type:'file', accept:'.json,application/json', hidden:true, onchange:e=>{ const f = e.target.files[0]; e.target.value = ''; if(f) loadPack(f, $('#stepMsg')); } }))); }
+function stepsUI(){ const b = (on, n, t, f) => el('button', { class:'step', 'aria-pressed':String(on), onclick:f }, el('i', {}, n), t), s = (id, n) => b(!YT.on && song.id === id, n, titleOf(id), ()=>goSong(id)), arr = () => el('span', { class:'arr', 'aria-hidden':'true' }, '→');
+  const file = el('label', { class:'step', tabIndex:0, onkeydown:e=>{ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); e.currentTarget.click(); } } }, el('i', {}, '3'), '악보로 부르기(곡 파일 넣기)', el('input', { type:'file', accept:'.json,application/json', hidden:true, onchange:e=>{ const f = e.target.files[0]; e.target.value = ''; if(f) loadPack(f, $('#stepMsg')); } }));
+  $('#steps').replaceChildren(s('scale', '1'), arr(), ...(BEAR ? [s('bear', '2'), arr(), b(YT.on, '3', '유튜브 영상', goYT)] : [b(YT.on, '2', '예쁜 아기곰 영상', goYT), arr(), file])); }
 function head(){ soundUI(); stepsUI(); $('#subtitle').textContent = `${song.title} · ${KEYN[((tonicNow()%12)+12)%12]}`; }
 let rz; addEventListener('resize', ()=>{ clearTimeout(rz); rz = setTimeout(()=>{ if(REC) return; if($('#kid').hidden){ if(TAB === 'result') drawPar(); if(TAB === 'score') drawEdit(); } else drawKid(); }, 150); });
-addEventListener('keydown', e=>{ if(e.key === 'Escape') stopAll(); });
+addEventListener('keydown', e=>{ if(e.key === 'Escape'){ stopAll(); if(YT.on) ytStopAll(); } });
 if(LOCAL){ const ping = ()=>fetch('ping', { method:'POST' }).catch(()=>{}); ping(); setInterval(ping, 30000); }
 // 앱을 열면 늘 음계부터. 곡 파일을 막 넣었을 때만 그 노래로 연다
 cfg.song = store.get('open', 'scale'); store.set('open', 'scale');
