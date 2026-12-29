@@ -881,7 +881,7 @@ async function showNew(R, rawX){
   catch(e){ if(!/NO_VOICE/.test(e.message)) console.error(e); endLoop(); let pk = 0; if(rawX) for(let i=0;i<rawX.length;i+=3) pk = Math.max(pk, Math.abs(rawX[i])); setSay('노랫소리를 잘 못 들었어.', pk < .01 ? '마이크 소리가 아주 작아. 보호자 화면의 "마이크 점검"을 봐 줘.' : '마이크에 조금 더 가까이 와서 다시 불러 줘.'); return false; }
   CUR = R; kCard = 0; await saveRec(R); const p = prevRow(R); PREV = p ? await openRec(p).catch(()=>null) : null; picks = R.picks;
   if(cfg.pick && R.unit === null && R.units.length > 1){ revealed = false; $('#kPick').hidden = false; $('#kResult').hidden = true; setSay(R.an.heard > .75*R.an.total ? '끝까지 불렀네!' : '부른 데까지 잘 들었어!', '이제 내 노래를 들어 볼까?'); }
-  else { revealed = true; kidResult(); }
+  else { revealed = true; kidResult(); autoNext(R); }
   if(!revealed) drawKid(); drawPaws(); renderPar(); if(LOOP) loopNext(); return true;
 }
 
@@ -982,7 +982,7 @@ function drawPaws(){ const box = $('#selBar'); box.replaceChildren(); $('#kLoopS
   if(!selUnit || LOOP || REC) return; const nm = partName(selUnit.ids.map(i=>notes[i]), song.id, 10); box.append(el('b', { class:'selname' }, nm), el('button', { class:'btn sm', onclick:()=>listenLoop(selUnit) }, '계속 들려주기'), el('button', { class:'btn sm hot', onclick:()=>startLoop(selUnit) }, '계속 따라 부르기'));
   if(CUR && CUR.unit === null) box.append(el('button', { class:'btn sm', onclick:()=>{ const l = localIds(), N = CUR.an.notes; playRec('k', CUR, { s:N[l[0]].s, e:N[l.at(-1)].e }); } }, '내 목소리')); box.append(el('button', { class:'btn sm', onclick:()=>pickUnit(null) }, '고른 것 지우기')); }
 function pickUnit(u){ if(REC || LOOP) return; stopAll(); selUnit = u; if(!u && CUR && CUR.unit !== null){ CUR = PREV = null; $('#kResult').hidden = true; drawKid(); } drawPaws(); placeSel(); if(!CUR) idleSay(); }
-function idleSay(){ if(!selUnit) setSay('노래를 불러 볼까?', '악보를 쭉 끌면 그 부분만 연습할 수 있어.'); else setSay(`${partName(selUnit.ids.map(i=>notes[i]), song.id, 10)} 부분만 해 볼까?`, '들어 보고 따라 불러 봐.'); }
+function idleSay(){ if(!selUnit && song.id === 'scale') setSay('목을 풀어 볼까?', '계이름을 불러 보자.'); else if(!selUnit) setSay('노래를 불러 볼까?', '악보를 쭉 끌면 그 부분만 연습할 수 있어.'); else setSay(`${partName(selUnit.ids.map(i=>notes[i]), song.id, 10)} 부분만 해 볼까?`, '들어 보고 따라 불러 봐.'); }
 { const cv = $('#kCanvas'), ghost = $('#kSel'); let d = null; const bx = e => e.clientX-cv.getBoundingClientRect().left, near = x => { const ns = CUR ? CUR.notes : notes; let k = 0, m = 1e9; ns.forEach((n,i)=>{ const q = Math.abs(kGeo.X(n.b)+Math.min(20,n.d*kGeo.ppb*.3)-x); if(q < m){ m = q; k = i; } }); return k; };
   cv.addEventListener('pointerdown', e=>{ if(REC || LOOP || e.button > 0 || !kGeo) return; d = { x:bx(e), x1:bx(e), id:e.pointerId, touch:e.pointerType === 'touch' }; if(!d.touch) cv.setPointerCapture(e.pointerId); });
   cv.addEventListener('pointermove', e=>{ if(!d || d.touch) return; d.x1 = bx(e); if(CUR && !revealed) return; if(Math.abs(d.x1-d.x) > 8){ const a = Math.min(d.x,d.x1), z = Math.max(d.x,d.x1); ghost.hidden = false; ghost.style.left = a+'px'; ghost.style.width = (z-a)+'px'; ghost.style.top = '2px'; ghost.style.height = (kGeo.H-4)+'px'; const sc = $('#kScroll'), r = sc.getBoundingClientRect(); if(e.clientX > r.right-40) sc.scrollLeft += 14; else if(e.clientX < r.left+40) sc.scrollLeft -= 14; } });
@@ -1017,9 +1017,15 @@ function kidResult(){
     const [a,z] = one ? [0, R.notes.length-1] : phraseOf(R.notes, q.ids[0], q.ids.at(-1)), off = one ? uOf(R).ids[0] : 0, gu = rangeU(a+off, z+off), N = A.notes, b1 = R.notes[z];
     box.append(el('button', { class:'btn', onclick:()=>playRec('k', R, { s:N[a].s, e:N[z].e }, ()=>playTarget('k', R.notes[a].b, b1.b+b1.d)) }, '① 내 소리 → 맞는 소리'), el('button', { class:'btn main', style:'width:auto', onclick:()=>startLoop(gu, Math.abs(q.v) >= 200 ? .85 : 1) }, '② '+partName(gu.ids.map(i=>notes[i]), R.songId, 8)+' 따라 부르기')); if(adv.list.length > 1) box.append(el('button', { class:'btn sm', onclick:()=>{ stopAll(); kCard = (kCard+1)%adv.list.length; kidResult(); } }, `다음 고칠 곳 (${kCard+1}/${adv.list.length})`)); }
   else { const t = one ? '딱 맞았어!' : '음이 잘 맞았어!'; big('ok', '✓', t, one ? '이 느낌 그대로 한 번 더 해 볼까?' : '이제 반주만 듣고 불러 봐도 좋겠어.'); setSay(t, ''); if(one) box.append(el('button', { class:'btn main', style:'width:auto', onclick:()=>startLoop(uOf(R)) }, '한 번 더')); }
-  if(R.songId === 'scale' && song.id === 'scale' && !one) box.append(el('button', { class:'btn'+(q || adv.all ? '' : ' hot'), onclick:()=>BEAR ? goSong('bear') : goYT() }, `다음 노래: ${BEAR ? titleOf('bear') : '예쁜 아기곰 영상'} →`));
+  if(R.songId === 'scale' && song.id === 'scale' && !one) box.append(el('button', { id:'kNext', class:'btn'+(q || adv.all ? '' : ' hot'), onclick:()=>BEAR ? goSong('bear') : goYT() }, `다음 노래: ${BEAR ? titleOf('bear') : '예쁜 아기곰 영상'} →`));
   drawKid(); if(q && !one) $('#kScroll').scrollLeft = kGeo.X(R.notes[q.ids[0]].b)-kGeo.X(R.notes[0].b)*.9-60;
 }
+/* 음계를 끝까지 부르면 결과를 잠깐 보여 준 뒤 다음 노래로 넘어간다. 그 사이 화면이나 자판을 누르면 넘어가지 않는다 */
+let nextT = null; const NEXTSEC = 8;
+function stopNext(){ if(!nextT) return; clearInterval(nextT); nextT = null; const m = $('#kNextMsg'); if(m) m.remove(); }
+function autoNext(R){ stopNext(); const A = R.an, b = $('#kNext'); if(!b || LOOP || A.heard < .5*A.total || (A.reached ?? A.total) < A.total) return; let s = NEXTSEC; const m = el('span', { id:'kNextMsg', class:'note' }), show = () => m.textContent = `${s}초 뒤에 넘어가. 더 보려면 아무 데나 눌러.`; b.after(m); show();
+  nextT = setInterval(()=>{ if(document.hidden) return; if(--s > 0){ show(); return; } stopNext(); if(CUR === R && !REC && !$('#kid').hidden) b.click(); }, 1000); }
+for(const e of ['pointerdown','keydown','wheel']) addEventListener(e, stopNext, { capture:true, passive:true });
 $('#kReveal').onclick = () => { stopAll(); revealed = true; CUR.picks = picks; saveRec(CUR); kidResult(); drawPaws(); renderPar(); };
 $('#kPlayMe').onclick = () => playRec('k', CUR);
 $('#kStart').onclick = async () => { const n = selUnit ? notes[selUnit.ids[0]] : notes[0]; await playTarget('k',0,0,1,[[0,1.6,n.m]]); };
