@@ -153,7 +153,6 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
 @media (prefers-reduced-motion:no-preference){ .paw svg{transition:fill .2s} }
 #ytGrid{display:grid;gap:10px 16px} #ytSide .say{margin:6px 0;min-height:0} #ytSide .ctl{gap:8px;margin-top:8px} #ytSide .note{margin:8px 0 0;font-size:13px} #ytRing{width:110px;height:110px;display:block;margin:6px auto 0}
 header{flex-wrap:wrap} .steps{margin:0}
-#vwSel [aria-pressed=true],#repBox [aria-pressed=true]{background:var(--bear);color:#fff}
 @media (min-width:900px){ .wrap{max-width:1320px;padding-top:8px} header{margin-bottom:8px} header svg{width:40px;height:36px} header h1{font-size:20px} header .sub{display:none} .step{min-height:40px;padding:5px 15px 5px 6px;font-size:16px}
  #ytv{padding:10px 12px} #ytBox{max-width:min(100%,calc((100vh - 252px)*16/9))} #ytBeat{margin-top:2px;min-height:28px} #ytSide{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center} #ytSide .btn{padding:9px 14px;font-size:16px} #ytSide .btn.main{padding:11px 24px;font-size:18px;order:-1} #ytSide .say{margin:0} #ytSide .say:has(small:empty){display:none} #ytSide .ctl{margin:0;gap:8px} #ytSide .grp{display:flex;align-items:center;gap:8px;padding:4px 10px} #ytSide .grp .lb{margin:0;font-size:14px} #ytSide .grp input[type=range]{width:110px} #ytSide .end{height:36px;padding:0 9px;font-size:14px} #ytSide .note{width:100%;text-align:center;margin:0} #ytRing{width:72px;height:72px;margin:0}
  #kid>.panel{padding:10px 16px;margin-bottom:10px} #kid>.stagebox{padding:8px 0 4px} #kid .say{font-size:19px;margin:0 0 6px;min-height:0} #kid .say small{display:inline;margin-left:10px} #actions .btn{padding:9px 16px;font-size:16px} #actions .btn.main{padding:10px 26px;font-size:18px} #kid section:not(#ytv) .ctl{gap:8px 14px;margin-top:8px} #kid section:not(#ytv) .grp{display:flex;align-items:center;gap:10px;padding:4px 10px} #kid section:not(#ytv) .grp .lb{margin:0} #kid section:not(#ytv) .end{height:36px;padding:0 9px;font-size:14px} #kid section:not(#ytv) .grp input[type=range]{width:110px} .metro{flex-direction:row;gap:8px;padding:6px 14px} #kBig .ico{width:52px;height:52px;font-size:34px} #kBig .t{font-size:24px} #kCards{margin:8px 0 !important} }
@@ -205,7 +204,6 @@ header{flex-wrap:wrap} .steps{margin:0}
     <div class="ctl" id="ctl">
       <div class="grp" role="group" aria-label="빠르기"><span class="lb">빠르기</span><div class="set"><button class="end" id="tempoDn">느리게</button><input type="range" id="tempo" min="60" max="150" step="1" aria-label="빠르기"><button class="end" id="tempoUp">빠르게</button><b class="tv"><span id="tempoVal"></span></b><button class="lk" id="tempoBack" hidden>처음대로</button></div></div>
       <div class="grp" role="group" aria-label="노래 소리"><span class="lb">노래 소리</span><div class="set"><button class="end" id="volDn">작게</button><input type="range" id="vol" min="0" max="100" step="1" aria-label="노래 소리"><button class="end" id="volUp">크게</button><b class="tv"><span id="volVal"></span></b></div></div>
-      <div class="grp" id="repBox" role="group" aria-label="음계 부르는 횟수"><span class="lb">몇 번 부를까</span><div class="set"><button class="end" data-n="1">1번</button><button class="end" data-n="2">2번</button><button class="end" data-n="3">3번</button></div></div>
       <button class="metro" id="beatBtn"><b>메트로놈</b><span></span></button>
     </div>
     <span id="selHint" hidden></span><div class="big" id="selBar"></div>
@@ -588,7 +586,7 @@ function parseSeq(t){ return t.split(/[\s|]+/).filter(Boolean).map(k=>{ const m 
   const p = m[1].match(/^([A-G])([#b]?)(-?\d)$/i), v = 12*(+p[3]+1) + {C:0,D:2,E:4,F:5,G:7,A:9,B:11}[p[1].toUpperCase()] + (p[2]==='#'?1:p[2]==='b'?-1:0); if(v < 36 || v > 96) throw new Error(`"${k}"는 노래하기 어려운 높이입니다.`); return { m:v, d }; }); }
 
 /* ---------- 상태 ---------- */
-const cfg = Object.assign({ song:'bear', key:{}, bpm:{}, vol:60, withAcc:false, click:true, num:true, intro:true, acc:'F', live:false, vlive:true, vshow:false, sol:true, shape:true, ring:true, grid:true, scaleN:2, line:false, pick:false, tol:50, kidRef:'auto', mic:'' }, store.get('cfg', {}));
+const cfg = Object.assign({ song:'bear', key:{}, bpm:{}, vol:60, withAcc:false, click:true, num:true, intro:true, acc:'F', live:false, vlive:true, vshow:false, sol:true, shape:true, ring:true, grid:true, oline:true, line:false, pick:false, tol:50, kidRef:'auto', mic:'' }, store.get('cfg', {}));
 const edits = store.get('edits', {});
 const saveCfg = () => store.set('cfg', cfg);
 let song, notes, units, selUnit = null, CUR = null, PREV = null, picks = new Set(), revealed = true;
@@ -947,7 +945,7 @@ const V = () => $('#gv');
 let VG = null; function vGains(){ if(VG) return VG; const c = ac(), src = c.createMediaElementSource(V()), sp = c.createChannelSplitter(2), mel = c.createGain(), acc = c.createGain(); src.connect(sp); sp.connect(mel,0); sp.connect(acc,1); mel.connect(out()); acc.connect(out()); return VG = { mel, acc }; }
 function vMix(mel, acc, dt = .03){ const g = vGains(), t = ac().currentTime; g.mel.gain.setTargetAtTime(mel*.8, t, dt); g.acc.gain.setTargetAtTime(acc*1.3, t, dt); } let lane = null, vRaf = null, vMode = null;
 function vOpen(mode, sub){
-  vMode = mode; $('#vbox').hidden = false; document.body.style.overflow = 'hidden'; const show = guideOK(); $('#vbox').classList.toggle('over', show); lane = null; $('#vlane').style.cssText = ''; if(show) return overOpen(); $('#vcrop').style.position = show ? '' : 'absolute'; $('#vcrop').style.left = show ? '' : '-9999px';
+  vMode = mode; $('#vbox').hidden = false; document.body.style.overflow = 'hidden'; const show = guideOK(); $('#vbox').classList.toggle('over', show); $('#vLine').checked = show ? cfg.oline : cfg.line; lane = null; $('#vlane').style.cssText = ''; if(show){ $('#vsay').textContent = sub; $('#vDone').textContent = mode === 'sing' ? '다 불렀어' : '닫기'; return overOpen(); } $('#vcrop').style.position = show ? '' : 'absolute'; $('#vcrop').style.left = show ? '' : '-9999px';
   const w = Math.floor(show ? Math.max(320, Math.min(innerWidth-24, (innerHeight-96-330)/(GV.crop/GV.W))) : Math.min(innerWidth-24, 1500)), ch = show ? Math.floor(w*GV.crop/GV.W) : 0, room = innerHeight-ch-100; $('#vwrap').style.width = w+'px'; $('#vcrop').style.width = w+'px'; $('#vcrop').style.height = Math.floor(w*GV.crop/GV.W)+'px';
   const k = w/GV.W, ppb = show ? GV.ppb*k : Math.max(84, Math.min(120, w/12)), off = document.createElement('canvas'), base = Math.max(8, Math.min(18, (room-60-132)/(8+7.6+8+4.6)));
   const G = drawScore(off, { ppb, notes, songId:song.id, tonic:tonicNow(), st:base, easy:true, head:52, whole:true, units:unitMarks(notes, units, null), width:10, dpr:Math.min(window.devicePixelRatio||1, 15000/(110+96*ppb)) });
@@ -968,8 +966,10 @@ function drawOver(beat, o){ const vt = V().readyState >= 2 ? VFT : null; if(vt !
   const L = lane, g = L.g, k = L.k, X = b => L.hx+(b-beat)*L.ppb, G = { ...L.G, X }, see = o.line !== false || !!o.an, x0 = 256*k; g.fillStyle = '#fff'; g.fillRect(0,0,L.w,L.h); if(V().readyState >= 2) g.drawImage(V(), 0, 0, L.w, L.h); g.save(); g.beginPath(); g.rect(x0,0,L.w,L.h); g.clip();
   if(cfg.num) for(let q=Math.max(0,Math.floor(beat)-3); q<G.bE && X(q)<L.w+20; q++){ const on = q === Math.floor(beat+.02); g.font = `${on ? 800 : 600} ${(on ? 34 : 26)*k}px "Malgun Gothic",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = on ? '#7a4b2d' : '#a9b3ae'; g.fillText(beatNo(q), X(q), 606*k); }
   if(see){ const z = o.an ? null : L.pts.at(-1); notes.forEach((n,i)=>{ const x = X(n.b); if(x < x0-60*k || x > L.w || n.b > beat) return; if(o.an && o.an.reached != null && i >= o.an.reached) return; let v = o.an ? valOf(o.an.notes[i], o.ref) : L.marks[i], now = false; if(!Number.isFinite(v) && z && z.n === n && beat-z.b < .7){ const q = L.pts.slice(-6).filter(p=>p.n === n); if(q.length >= 2){ v = Engine.median(q.map(p=>p.v)); now = true; } } if(!Number.isFinite(v)) return;
-      if(isOff(n,v)) gapMark(g, G, n, v, true, true); });
-    if(cfg.line){ let p = null; g.lineCap = 'round'; for(const q of L.pts){ if(q.b > beat) break; const x = X(q.b); if(x < x0-20){ p = null; continue; } if(p && q.b-p.b < .35 && Math.abs(q.m-p.m) < 7){ g.lineWidth = 5*k+1; g.strokeStyle = MINE; g.beginPath(); g.moveTo(X(p.b), G.Y(p.m)); g.lineTo(x, G.Y(q.m)); g.stroke(); } p = q; } } }
+      if(isOff(n,v)){ if(!cfg.oline) gapMark(g, G, n, v, true); else { g.save(); g.translate(x, G.yc-G.P(n.m)*G.ST); g.rotate(-.36); g.fillStyle = FIX; g.beginPath(); g.ellipse(0,0,G.rx,G.ry*.95,0,0,7); g.fill(); g.restore(); } }   // 가락선이 켜져 있으면 선이 곧 간극이라 화살표를 겹치지 않는다
+      });
+    // 내 가락선: 맞으면 초록, 벗어나면 주황. 음표 위에서도 보이게 흰 테두리를 두른다
+    if(cfg.oline){ g.lineCap = g.lineJoin = 'round'; const w = Math.max(3.5, 6*k); for(const [lw,white] of [[w+4,true],[w,false]]){ let p = null; for(const q of L.pts){ if(q.b > beat) break; const x = X(q.b); if(x < x0-20){ p = null; continue; } if(p && q.b-p.b < .35 && Math.abs(q.m-p.m) < 7){ g.lineWidth = lw; g.strokeStyle = white ? 'rgba(255,255,255,.85)' : Math.abs(q.v) <= cfg.tol+10 ? '#00946f' : FIX; g.beginPath(); g.moveTo(X(p.b), G.Y(p.m)); g.lineTo(x, G.Y(q.m)); g.stroke(); } p = q; } } } }
   g.restore(); const lead = L.lead||song.bar; if(beat < 0){ const q = Math.floor(beat+.02), s = cfg.num && beat >= -lead-.02 && q >= -song.bar ? beatNo(q) : null, p = toneP(beat, lead), n = notes[0]; if(p !== null) toneDraw(g, Math.min(X(n.b), L.w-260*k), G.yc-G.P(n.m)*G.ST, G.rx*1.1, G.ry*1.1, 230*k, p, 40*k); if(s !== null) beatNow(g, L.hx-150*k, 200*k, s, 0, 52*k); }
   if(cfg.ring && o.dot){ const r = 78*k; g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.arc(128*k, 540*k, r, 0, 7); g.fill(); drawRing(g, 128*k, 540*k, r); } }
 /* 첫 음 그림: 음표를 붉게 켜고 소리 나는 동안 선을 늘인다. 돌려주는 값은 그리기에 쓴 정도(0~1) 또는 null */
@@ -995,6 +995,8 @@ function relane(){ if(!$('#vbox').hidden && lane){ const { pts, marks, lead } = 
 const CHK = { grid:['kGrid','vGrid'], ring:['kRing','vRing'], shape:['kShape','vShape'], sol:['kSol','vSol'], num:['kNum','vNum'], line:['kLine','vLine'], click:['vClick'] };
 function setOpt(k, on){ cfg[k] = on; saveCfg(); CHK[k].forEach(i=>$('#'+i).checked = on); if(k === 'click'){ if(CLK && BUS) CLK.gain.setTargetAtTime(on ? 1 : 0, ac().currentTime, .01); metroUI(); return; } if(k === 'line' && on && !CUR && !REC && $('#vbox').hidden) setSay('부르고 나면 내 가락선이 나와.', '내 소리가 지나간 길을 악보 위에 선으로 그려 줄게.'); if(k === 'num' && !on) ['kCount','rCount','kBeat','rBeat'].forEach(i=>$('#'+i).hidden = true); relane(); }
 for(const k in CHK) CHK[k].forEach(i=>{ $('#'+i).checked = cfg[k]; $('#'+i).onchange = e => setOpt(k, e.target.checked); });
+// 영상 위에서는 내 가락선을 따로 기억한다(처음부터 켬). 악보 화면의 설정은 그대로 둔다
+{ const f = $('#vLine').onchange; $('#vLine').onchange = e => { if(lane && lane.over){ cfg.oline = e.target.checked; saveCfg(); } else f(e); }; }
 async function singVideo(video = false){ VON = video === true;
   if(REC) return; endLoop();
   stopAll(); $('#kResult').hidden = $('#kPick').hidden = true; setSay('마이크를 준비하고 있어.', '처음에는 브라우저가 마이크를 써도 되는지 물어봐. "허용"을 눌러 줘.');
@@ -1137,12 +1139,9 @@ function kidResult(){
 /* 음계를 끝까지 부르면 결과를 잠깐 보여 준 뒤 다음 노래로 넘어간다. 그 사이 화면이나 자판을 누르면 넘어가지 않는다 */
 let nextT = null; const NEXTSEC = 8;
 function stopNext(){ if(!nextT) return; clearInterval(nextT); nextT = null; const m = $('#kNextMsg'); if(m) m.remove(); }
-let round = 0;   // 음계를 이어서 몇 번째 불렀는지
-function autoNext(R){ stopNext(); const A = R.an, b = $('#kNext'); if(!b || LOOP || A.heard < .5*A.total || (A.reached ?? A.total) < A.total) return; const again = ++round < cfg.scaleN; let s = again ? 6 : NEXTSEC; if(!again) round = 0;
-  const m = el('span', { id:'kNextMsg', class:'note' }), show = () => m.textContent = again ? `${s}초 뒤에 한 번 더 불러 보자(${round}/${cfg.scaleN}). 쉬려면 아무 데나 눌러.` : `${s}초 뒤에 넘어가. 더 보려면 아무 데나 눌러.`; b.after(m); show();
-  nextT = setInterval(()=>{ if(document.hidden) return; if(--s > 0){ show(); return; } stopNext(); if(CUR !== R || REC || $('#kid').hidden) return; if(again) singVideo(); else b.click(); }, 1000); }
-function repUI(){ $('#repBox').hidden = song.id !== 'scale'; $$('#repBox button').forEach(b=>b.setAttribute('aria-pressed', String(+b.dataset.n === cfg.scaleN))); }
-$$('#repBox button').forEach(b=>b.onclick = () => { cfg.scaleN = +b.dataset.n; round = 0; saveCfg(); repUI(); });
+function autoNext(R){ stopNext(); const A = R.an, b = $('#kNext'); if(!b || LOOP || A.heard < .5*A.total || (A.reached ?? A.total) < A.total) return; let s = NEXTSEC;
+  const m = el('span', { id:'kNextMsg', class:'note' }), show = () => m.textContent = `${s}초 뒤에 넘어가. 더 보려면 아무 데나 눌러.`; b.after(m); show();
+  nextT = setInterval(()=>{ if(document.hidden) return; if(--s > 0){ show(); return; } stopNext(); if(CUR !== R || REC || $('#kid').hidden) return; b.click(); }, 1000); }
 for(const e of ['pointerdown','keydown','wheel']) addEventListener(e, stopNext, { capture:true, passive:true });
 $('#kReveal').onclick = () => { stopAll(); revealed = true; CUR.picks = picks; saveRec(CUR); kidResult(); drawPaws(); renderPar(); };
 $('#kPlayMe').onclick = () => playRec('k', CUR);
@@ -1347,11 +1346,11 @@ async function takeFiles(list){ const fs = [...list], say = t => { $('#stepMsg')
 for(const i of ['ytFiles','ytFiles2']) $('#'+i).onchange = e => { const f = [...e.target.files]; e.target.value = ''; takeFiles(f); };
 /* ---------- 시작 ---------- */
 /* 곡 순서: 1 음계로 목을 풀고, 2 노래를 부른다 */
-function goSong(id){ if(REC) return; round = 0; endLoop(); stopAll(); ytLeave(); cfg.song = id; saveCfg(); CUR = PREV = LAST = null; selUnit = null; $('#kPick').hidden = $('#kResult').hidden = true; loadSong(); head(); drawKid(); drawPaws(); idleSay(); $('#kScroll').scrollLeft = 0; }
+function goSong(id){ if(REC) return; endLoop(); stopAll(); ytLeave(); cfg.song = id; saveCfg(); CUR = PREV = LAST = null; selUnit = null; $('#kPick').hidden = $('#kResult').hidden = true; loadSong(); head(); drawKid(); drawPaws(); idleSay(); $('#kScroll').scrollLeft = 0; }
 const titleOf = id => edits[id]?.title || BUILTIN[id].title;
 function stepsUI(){ const b = (on, n, t, f) => el('button', { class:'step', 'aria-pressed':String(on), onclick:f }, el('i', {}, n), t), s = (id, n) => b(!YT.on && song.id === id, n, titleOf(id), ()=>goSong(id)), arr = () => el('span', { class:'arr', 'aria-hidden':'true' }, '→');
   $('#steps').replaceChildren(s('scale', '1'), arr(), b(YT.on, '2', '예쁜 아기곰 영상', goYT), arr(), BEAR ? s('bear', '3') : el('label', { class:'step', tabIndex:0, title:'곡 파일을 한 번 넣으면 이 기기에 남습니다', onkeydown:e=>{ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); e.currentTarget.click(); } } }, el('i', {}, '3'), '예쁜 아기곰 악보 (곡 파일 넣기)', el('input', { type:'file', accept:'.json,.mp4,application/json,video/mp4', hidden:true, multiple:true, onchange:e=>{ const f = [...e.target.files]; e.target.value = ''; takeFiles(f); } }))); }
-function head(){ soundUI(); stepsUI(); repUI(); $('#subtitle').textContent = `${song.title} · ${KEYN[((tonicNow()%12)+12)%12]}`; }
+function head(){ soundUI(); stepsUI(); $('#subtitle').textContent = `${song.title} · ${KEYN[((tonicNow()%12)+12)%12]}`; }
 let rz; addEventListener('resize', ()=>{ clearTimeout(rz); rz = setTimeout(()=>{ if(YT.on) ytUI(); if(REC) return; if($('#kid').hidden){ if(TAB === 'result') drawPar(); if(TAB === 'score') drawEdit(); } else drawKid(); }, 150); });
 addEventListener('keydown', e=>{ if(e.key === 'Escape'){ stopAll(); if(YT.on) ytStopAll(); } });
 if(LOCAL){ const ping = ()=>fetch('ping', { method:'POST' }).catch(()=>{}); ping(); setInterval(ping, 30000); }
